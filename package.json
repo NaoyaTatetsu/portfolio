@@ -7,9 +7,9 @@
     "node": "26.15.1",
     "npm": "⚠️use pnpm!⚠️",
     "yarn": "⚠️use pnpm!⚠️",
-    "pnpm": "12.29.0"
+    "pnpm": "12.30.1"
   },
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build",
