@@ -45,7 +45,12 @@ const measureOrbit = (page: Page) =>
       );
       pageWidth = Math.max(pageWidth, document.documentElement.scrollWidth);
     }
-    return { ...area, pageWidth, coversName, bubbles: animations.length };
+    return {
+      ...area,
+      pageWidth,
+      coversName,
+      bubbles: rect(".orbit-bubble").length,
+    };
   });
 
 // 折りたたみ端末を半分折った状態を再現する
