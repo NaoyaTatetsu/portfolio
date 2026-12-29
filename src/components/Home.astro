@@ -106,7 +106,7 @@ const bubbleClass =
     set:html={JSON.stringify(person)}
   />
   {/*
-    上下マージンを非対称にして、軌道の中心（＝アイコン）を
+    上下マージンを非対称にして、軌道の中心を
     画面中央より少しだけ上に置く（mb - mt の半分だけ上にずれる）
   */}
   <div
@@ -115,53 +115,50 @@ const bubbleClass =
   >
     {/* 名前は TypingText が JS で打ち出すだけで HTML に残らないため、見出しとして別に持つ */}
     <h1 class="sr-only">{messages.site.title}</h1>
-    {/* 軌道の中心を画像の中心に合わせるため、画像と軌道だけを同じ枠に入れる */}
-    <div class="orbit-system relative flex w-full justify-center">
-      <Tilt class="relative z-0">
-        <img
-          src="/dev_icon.webp"
-          alt={messages.site.name}
-          width="352"
-          height="353"
-          fetchpriority="high"
-          draggable="false"
-          class="orbit-avatar rounded-full shadow-lg dark:shadow-xl dark:shadow-zinc-800/50"
-        />
-      </Tilt>
-      <nav
-        class="orbit absolute inset-0 pointer-events-none"
-        aria-label="Main"
-        data-orbit
-      >
-        {
-          bubbles.map((bubble, index) => {
-            const external = bubble.external
-              ? { target: "_blank", rel: "noopener noreferrer" }
-              : {};
-            return (
-              <a
-                href={bubble.href}
-                aria-label={bubble.name}
-                class={bubbleClass}
-                style={`--orbit-angle: ${(360 / bubbles.length) * index}deg`}
-                draggable="false"
-                {...external}
-              >
-                {/* ホバー判定はリンク側で行い、見た目だけ拡大する（判定領域が動くと震えるため） */}
-                <span class="orbit-bubble-body flex h-full w-full items-center justify-center rounded-full border border-white/50 dark:border-white/20 bg-white/25 dark:bg-white/10 backdrop-blur-md shadow-[inset_0_4px_10px_rgba(255,255,255,0.45),0_4px_14px_rgba(0,0,0,0.15)] transition-transform duration-200 group-hover:scale-110">
-                  <Icon name={bubble.icon} class="w-6 h-6" />
-                </span>
-                {/* 手前のアイコンのラベルが下の名前に重ならないよう、上に出す */}
-                <span class="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/50 dark:border-white/20 bg-white/40 dark:bg-zinc-900/50 backdrop-blur-sm px-3 py-1 text-sm opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                  {bubble.name}
-                </span>
-              </a>
-            );
-          })
-        }
-      </nav>
-    </div>
+    <Tilt class="orbit-avatar-frame relative z-0">
+      <img
+        src="/dev_icon.webp"
+        alt={messages.site.name}
+        width="352"
+        height="353"
+        fetchpriority="high"
+        draggable="false"
+        class="orbit-avatar rounded-full shadow-lg dark:shadow-xl dark:shadow-zinc-800/50"
+      />
+    </Tilt>
     <TypingText />
+    <nav
+      class="orbit absolute inset-0 pointer-events-none"
+      aria-label="Main"
+      data-orbit
+    >
+      {
+        bubbles.map((bubble, index) => {
+          const external = bubble.external
+            ? { target: "_blank", rel: "noopener noreferrer" }
+            : {};
+          return (
+            <a
+              href={bubble.href}
+              aria-label={bubble.name}
+              class={bubbleClass}
+              style={`--orbit-angle: ${(360 / bubbles.length) * index}deg`}
+              draggable="false"
+              {...external}
+            >
+              {/* ホバー判定はリンク側で行い、見た目だけ拡大する（判定領域が動くと震えるため） */}
+              <span class="orbit-bubble-body flex h-full w-full items-center justify-center rounded-full border border-white/50 dark:border-white/20 bg-white/25 dark:bg-white/10 backdrop-blur-md shadow-[inset_0_4px_10px_rgba(255,255,255,0.45),0_4px_14px_rgba(0,0,0,0.15)] transition-transform duration-200 group-hover:scale-110">
+                <Icon name={bubble.icon} class="w-6 h-6" />
+              </span>
+              {/* ラベルはアイコンの上に出す（手前のアイコンでも画面の下端で切れない） */}
+              <span class="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/50 dark:border-white/20 bg-white/40 dark:bg-zinc-900/50 backdrop-blur-sm px-3 py-1 text-sm opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                {bubble.name}
+              </span>
+            </a>
+          );
+        })
+      }
+    </nav>
   </div>
 </Base>
 

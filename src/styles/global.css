@@ -67,15 +67,21 @@ body {
     radial-gradient(circle at 78% 80%, #82868d, transparent 42%), #a9adb3;
 }
 
-/* トップページ: ナビアイコンの軌道。画像を太陽に見立て、周りを回る惑星を
-   ほぼ真横から見たように、縦に潰した楕円の手前と奥でアイコンの大きさを変える */
+/* トップページ: ナビアイコンの軌道。画像と名前を太陽に見立て、周りを回る惑星を
+   斜め上から見たように、楕円の手前と奥でアイコンの大きさを変える */
 .orbit-container {
-  --orbit-avatar: 8rem;
+  --orbit-avatar: 7rem;
+  --orbit-gap: 0.75rem;
   /* @property で長さとして登録しているので、JS から px で読める */
   --orbit-rx: clamp(135px, 40vw, 360px);
-  /* 画像の半径と同じにすると、奥のアイコンは画像の上端に半分隠れ、
-     手前のアイコンは画像の下端と名前の間を通る */
-  --orbit-ry: calc(var(--orbit-avatar) / 2);
+  /* 縦横比が見下ろす角度になる（1 = 真上、0 = 真横）。横幅の狭い画面では、
+     手前のアイコンが名前に重ならないよう大きめにする */
+  --orbit-ry: calc(var(--orbit-rx) * 0.75);
+  /* 手前のアイコンは大きいので、画像と名前を軌道の中心より少し上に置いて避ける */
+  --orbit-lift: 1.75rem;
+  /* アイコンは absolute 配置で高さに含まれないため、軌道の分の高さを確保する */
+  min-height: calc(var(--orbit-ry) * 2 + 3.5rem);
+  padding-bottom: calc(var(--orbit-lift) * 2);
   cursor: grab;
   user-select: none;
   /* 横スワイプは軌道を回し、縦スワイプはページのスクロールに使う */
@@ -92,14 +98,16 @@ body {
   height: var(--orbit-avatar);
 }
 
-/* 手前のアイコン（半径 1.75rem の 1.2 倍）が名前に重ならないだけの間隔を空ける */
-.orbit-system {
-  margin-bottom: 2.5rem;
+.orbit-avatar-frame {
+  margin-bottom: var(--orbit-gap);
 }
 
 @media (min-width: 768px) {
   .orbit-container {
     --orbit-avatar: 11rem;
+    --orbit-gap: 1.25rem;
+    --orbit-ry: calc(var(--orbit-rx) * 0.6);
+    --orbit-lift: 1rem;
   }
 }
 
@@ -112,11 +120,21 @@ body {
 }
 
 /* 横向きのスマホ（iPhone Duo の外側 594x368 / 内側 951x585 など）では、
-   上下の余白を詰めてヘッダー下の1画面に収める */
+   ヘッダー下の1画面に軌道を収める。
+   8.5rem = ヘッダー 4rem + 上下マージン 1rem + アイコン 3.5rem */
 @media (max-width: 1023px) and (max-height: 640px) and (orientation: landscape) {
   .orbit-container {
     --orbit-avatar: 8rem;
-    margin-block: 1.5rem 0.5rem;
+    --orbit-gap: 0.75rem;
+    --orbit-ry: min(var(--orbit-rx) * 0.6, max(100px, (100svh - 8.5rem) / 2));
+    --orbit-lift: 0.5rem;
+    margin-block: 0.5rem;
+  }
+}
+
+@media (max-width: 1023px) and (max-height: 480px) and (orientation: landscape) {
+  .orbit-container {
+    --orbit-avatar: 5.5rem;
   }
 }
 
@@ -126,7 +144,9 @@ body {
 @media (device-posture: folded) and (horizontal-viewport-segments: 2) {
   /* 本のように縦の折り目で折った状態: 左側に置く */
   .orbit-container {
-    --orbit-avatar: 8rem;
+    --orbit-avatar: 7rem;
+    --orbit-ry: calc(var(--orbit-rx) * 0.75);
+    --orbit-lift: 1.75rem;
     --orbit-rx: clamp(
       135px,
       env(viewport-segment-width 0 0, 50vw) *
@@ -141,9 +161,15 @@ body {
 @media (device-posture: folded) and (vertical-viewport-segments: 2) {
   /* ノート PC のように横の折り目で折った状態: 上側に置く */
   .orbit-container {
-    --orbit-avatar: 8rem;
+    --orbit-avatar: 5.5rem;
+    --orbit-ry: min(
+      var(--orbit-rx) *
+      0.6,
+      max(100px, (env(viewport-segment-height 0 0, 50svh) - 8.5rem) / 2)
+    );
+    --orbit-lift: 0.5rem;
     align-self: flex-start;
-    margin-block: 1.5rem 0.5rem;
+    margin-block: 0.5rem;
   }
 }
 
@@ -184,7 +210,7 @@ body {
       calc(var(--orbit-rx) * cos(var(--orbit-theta))),
       calc(var(--orbit-ry) * var(--orbit-depth))
     )
-    scale(calc(0.95 + 0.25 * var(--orbit-depth)));
+    scale(calc(0.9 + 0.2 * var(--orbit-depth)));
 }
 
 /* 奥にあるほど薄くする。リンク側に opacity を付けると backdrop-filter が効かなくなる */

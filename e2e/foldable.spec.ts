@@ -24,6 +24,9 @@ const measureOrbit = (page: Page) =>
     const area = { left: Infinity, top: Infinity, right: 0, bottom: 0 };
     let pageWidth = 0;
     let coversName = false;
+    // 名前は1文字ずつ打たれて幅が変わるので、一番長い文言に差し替えて固定する
+    const heading = document.querySelector("main h2");
+    if (heading) heading.textContent = "I'm System Engineer.|";
     for (let second = 0; second < 18; second++) {
       for (const animation of animations) {
         animation.pause();
@@ -36,13 +39,14 @@ const measureOrbit = (page: Page) =>
         area.bottom = Math.max(area.bottom, r.bottom);
       }
       const [name] = rect("main h2");
-      coversName ||= rect(".orbit-bubble").some(
-        (r) =>
-          r.left < name.right &&
-          r.right > name.left &&
-          r.top < name.bottom &&
-          r.bottom > name.top,
-      );
+      // バブルは円なので、中心から名前の枠までの距離で判定する
+      coversName ||= rect(".orbit-bubble").some((r) => {
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        const dx = Math.max(name.left - x, 0, x - name.right);
+        const dy = Math.max(name.top - y, 0, y - name.bottom);
+        return Math.hypot(dx, dy) < r.width / 2;
+      });
       pageWidth = Math.max(pageWidth, document.documentElement.scrollWidth);
     }
     return {
@@ -93,11 +97,15 @@ test.describe("折りたたみ端末のトップページ", () => {
     });
   }
 
-  for (const width of [382, 385, 402]) {
-    test(`幅 ${width}px で横にはみ出さない`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 580 });
+  for (const width of [360, 382, 385, 402, 768, 1024, 1440]) {
+    test(`幅 ${width}px で横にはみ出さず、名前に重ならない`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width < 768 ? 580 : 900 });
       await page.goto("/");
-      expect((await measureOrbit(page)).pageWidth).toBe(width);
+      const area = await measureOrbit(page);
+      expect(area.pageWidth).toBe(width);
+      expect(area.coversName).toBe(false);
     });
   }
 
