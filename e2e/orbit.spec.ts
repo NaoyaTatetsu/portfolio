@@ -77,11 +77,13 @@ test.describe("トップページの軌道", () => {
       page
         .locator(".orbit")
         .evaluate((el) => getComputedStyle(el).animationPlayState);
-    const avatar = await page.getByAltText("立津尚也").boundingBox();
-    if (!avatar) throw new Error("画像が見つからない");
-    await page.mouse.move(avatar.x + 80, avatar.y + 80);
+    await freezeOrbit(page, 30);
+    const { x, y } = await bubble(page, 0);
+    // freezeOrbit で止めた分を戻し、CSS 側の再生 / 一時停止だけを見る
+    await page.reload();
+    await page.mouse.move(x, y + 5);
     await page.mouse.down();
-    await page.mouse.move(avatar.x + 160, avatar.y + 80, { steps: 5 });
+    await page.mouse.move(x + 60, y, { steps: 5 });
     expect(await playState()).toBe("paused");
     await page.mouse.up();
     expect(await playState()).toBe("running");
@@ -118,20 +120,24 @@ test.describe("トップページの軌道", () => {
       hasTouch: true,
     });
 
-    const swipe = async (page: Page, dx: number, dy: number) => {
+    const swipe = async (
+      page: Page,
+      { x, y }: { x: number; y: number },
+      dx: number,
+      dy: number,
+    ) => {
       const client = await page.context().newCDPSession(page);
-      const { x, y } = await bubble(page, 0);
-      const send = (type: string, step: number) =>
+      const send = (type: "touchStart" | "touchMove" | "touchEnd", step = 0) =>
         client.send("Input.dispatchTouchEvent", {
-          type: type as "touchMove",
+          type,
           touchPoints:
             type === "touchEnd"
               ? []
               : [{ x: x + (dx * step) / 10, y: y + (dy * step) / 10 }],
         });
-      await send("touchStart", 0);
+      await send("touchStart");
       for (let step = 1; step <= 10; step++) await send("touchMove", step);
-      await send("touchEnd", 10);
+      await send("touchEnd");
     };
     const offset = (page: Page) =>
       page
@@ -142,19 +148,47 @@ test.describe("トップページの軌道", () => {
           ),
         );
 
-    test("横スワイプで回り、縦スワイプではページがスクロールする", async ({
+    const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
+
+    for (const [name, second, dx, dy] of [
+      ["手前のアイコンを横", 30, 100, 0],
+      ["手前のアイコンを斜め上", 30, 90, -60],
+      ["横のアイコンを上", 0, 0, -100],
+    ] as const) {
+      test(`${name}にスワイプすると回り、ページはスクロールしない`, async ({
+        page,
+      }) => {
+        await page.goto("/");
+        await freezeOrbit(page, second);
+        await swipe(page, await bubble(page, 0), dx, dy);
+        expect(await offset(page)).toBeLessThan(-20);
+        await page.waitForTimeout(200);
+        expect(await scrollY(page)).toBe(0);
+      });
+    }
+
+    test("アイコンの間をスワイプしても回り、ページはスクロールしない", async ({
       page,
     }) => {
       await page.goto("/");
       await freezeOrbit(page, 30);
-      await swipe(page, 0, -100);
-      await expect
-        .poll(() => page.evaluate(() => window.scrollY))
-        .toBeGreaterThan(20);
-      expect(await offset(page)).toBe(0);
+      const a = await bubble(page, 0);
+      const b = await bubble(page, 6);
+      await swipe(page, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, 30, -80);
+      expect(await offset(page)).not.toBe(0);
+      await page.waitForTimeout(200);
+      expect(await scrollY(page)).toBe(0);
+    });
 
-      await swipe(page, 100, 0);
-      expect(await offset(page)).toBeLessThan(-20);
+    test("画像の上からは回さずにスクロールできる", async ({ page }) => {
+      await page.goto("/");
+      await freezeOrbit(page, 30);
+      const box = await page.getByAltText("立津尚也").boundingBox();
+      if (!box) throw new Error("画像が見つからない");
+      const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await swipe(page, center, 0, -80);
+      await expect.poll(() => scrollY(page)).toBeGreaterThan(20);
+      expect(await offset(page)).toBe(0);
     });
   });
 });

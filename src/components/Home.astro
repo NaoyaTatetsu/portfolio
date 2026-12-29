@@ -111,8 +111,10 @@ const bubbleClass =
   */}
   <div
     class="orbit-container relative isolate flex w-full max-w-3xl flex-col items-center justify-center px-16 font-sans mt-8 mb-28"
-    data-orbit-drag
+    data-orbit-area
   >
+    {/* 軌道を回すためにつかめる範囲。画像と名前はこの手前にあり、そこからは普通にスクロールできる */}
+    <div class="orbit-ring" data-orbit-grab></div>
     {/* 名前は TypingText が JS で打ち出すだけで HTML に残らないため、見出しとして別に持つ */}
     <h1 class="sr-only">{messages.site.title}</h1>
     <Tilt class="orbit-avatar-frame relative z-0">
@@ -142,6 +144,7 @@ const bubbleClass =
               href={bubble.href}
               aria-label={bubble.name}
               class={bubbleClass}
+ data-orbit-grab
               style={`--orbit-angle: ${(360 / bubbles.length) * index}deg`}
               draggable="false"
               {...external}
@@ -163,9 +166,9 @@ const bubbleClass =
 </Base>
 
 <script>
-  // 軌道をドラッグ / 横スワイプで回す。自動回転は CSS アニメーションのままで、
+  // 軌道をドラッグ / スワイプで回す。自動回転は CSS アニメーションのままで、
   // ここでは手動で回した角度（--orbit-offset）だけを足す
-  const area = document.querySelector<HTMLElement>("[data-orbit-drag]");
+  const area = document.querySelector<HTMLElement>("[data-orbit-area]");
   const orbit = area?.querySelector<HTMLElement>("[data-orbit]");
 
   if (area && orbit) {
@@ -175,15 +178,34 @@ const bubbleClass =
     const INERTIA = 400;
 
     let pointerId: number | undefined;
-    let direction = 1;
-    let degreesPerPx = 0;
-    let startX = 0;
-    let lastX = 0;
+    let center = { x: 0, y: 0 };
+    let radius = { x: 1, y: 1 };
+    let start = { x: 0, y: 0 };
+    let last = { x: 0, y: 0 };
     let lastTime = 0;
     let velocity = 0; // 度 / ms
     let offset = 0;
     let dragged = false;
     let frame = 0;
+
+    // 軌道の中心を原点、軌道の半径を 1 とした位置
+    const toOrbit = (point: { x: number; y: number }) => ({
+      x: (point.x - center.x) / radius.x,
+      y: (point.y - center.y) / radius.y,
+    });
+
+    // 指が軌道に沿って動いた角度。つかんだアイコンが指についてくる。
+    // 中心の近くを通ったときに急に回らないよう、分母に下限を設ける
+    const degreesBetween = (
+      from: { x: number; y: number },
+      to: { x: number; y: number },
+    ) => {
+      const a = toOrbit(from);
+      const b = toOrbit(to);
+      const cross = a.x * b.y - a.y * b.x;
+      const dot = a.x * b.x + a.y * b.y;
+      return (Math.atan2(cross, Math.max(dot, 0.25)) * 180) / Math.PI;
+    };
 
     const rotate = (degrees: number) => {
       offset = (offset + degrees) % 360;
@@ -201,42 +223,55 @@ const bubbleClass =
 
     area.addEventListener("pointerdown", (event) => {
       if (!event.isPrimary || event.button !== 0) return;
+      if (!(event.target as Element).closest("[data-orbit-grab]")) return;
       cancelAnimationFrame(frame);
       pointerId = event.pointerId;
-      startX = lastX = event.clientX;
+      start = last = { x: event.clientX, y: event.clientY };
       lastTime = event.timeStamp;
       velocity = 0;
       dragged = false;
-      // 手前のアイコンが指と同じ速さで動く角度。奥のアイコンをつかんだときは
-      // 逆に回さないと指と反対へ動いてしまう
-      const bubble = (event.target as Element).closest(".orbit-bubble");
-      const isBack = bubble && Number(getComputedStyle(bubble).zIndex) < 0;
-      direction = isBack ? 1 : -1;
-      const radius = Number.parseFloat(
-        getComputedStyle(orbit).getPropertyValue("--orbit-rx"),
-      );
-      degreesPerPx = 180 / Math.PI / radius;
+      const box = orbit.getBoundingClientRect();
+      const style = getComputedStyle(orbit);
+      center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      radius = {
+        x: Number.parseFloat(style.getPropertyValue("--orbit-rx")),
+        y: Number.parseFloat(style.getPropertyValue("--orbit-ry")),
+      };
       orbit.dataset.held = "";
     });
 
     // ドラッグ中に領域の外へ出ても追えるよう window で受ける
     window.addEventListener("pointermove", (event) => {
       if (event.pointerId !== pointerId) return;
+      const point = { x: event.clientX, y: event.clientY };
       if (!dragged) {
-        if (Math.abs(event.clientX - startX) < DRAG_THRESHOLD) return;
+        const distance = Math.hypot(point.x - start.x, point.y - start.y);
+        if (distance < DRAG_THRESHOLD) return;
         dragged = true;
         area.dataset.dragging = "";
-        lastX = event.clientX;
+        last = point;
         lastTime = event.timeStamp;
         return;
       }
-      const degrees = (event.clientX - lastX) * degreesPerPx * direction;
+      const degrees = degreesBetween(last, point);
       const elapsed = event.timeStamp - lastTime;
       rotate(degrees);
       if (elapsed > 0) velocity = velocity * 0.4 + (degrees / elapsed) * 0.6;
-      lastX = event.clientX;
+      last = point;
       lastTime = event.timeStamp;
     });
+
+    // スクロールは CSS の touch-action で止めているが、効かないブラウザに備えて
+    // ここでも止める（2本指のピンチ操作は妨げない）
+    area.addEventListener(
+      "touchmove",
+      (event) => {
+        if (pointerId !== undefined && event.touches.length === 1) {
+          event.preventDefault();
+        }
+      },
+      { passive: false },
+    );
 
     const release = (event: PointerEvent) => {
       if (event.pointerId !== pointerId) return;
@@ -255,7 +290,7 @@ const bubbleClass =
       });
     };
     window.addEventListener("pointerup", release);
-    // 縦スクロールが始まるとブラウザが pointercancel を送ってくる
+    // ピンチ操作などでブラウザが操作を引き取ったとき
     window.addEventListener("pointercancel", release);
 
     // ドラッグで終わったときはリンクを開かない
