@@ -7,9 +7,14 @@ const INNER_PORTRAIT = { width: 669, height: 867 };
 
 const HEADER_HEIGHT = 64;
 
+// 名前とバブルのすき間の下限（px）。代替フォントで文字幅が広がった場合も満たすこと
+const MIN_NAME_GAP = 2;
+
 // 軌道を動かし（バブル1つ分の間隔 ≒ 17 秒で全体を網羅）、バブル・画像・名前が通る範囲を調べる
 const measureOrbit = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate(async () => {
+    // 代替フォントだと名前の幅が変わるので、Geist の読み込みを待つ
+    await document.fonts.ready;
     const animations = document
       .getAnimations()
       .filter(
@@ -23,7 +28,11 @@ const measureOrbit = (page: Page) =>
       );
     const area = { left: Infinity, top: Infinity, right: 0, bottom: 0 };
     let pageWidth = 0;
-    let coversName = false;
+    // バブルと名前のすき間の最小値（重なると負になる）
+    let nameGap = Infinity;
+    // 名前は1文字ずつ打たれて幅が変わるので、一番長い文言に差し替えて固定する
+    const heading = document.querySelector("main h2");
+    if (heading) heading.textContent = "I'm System Engineer.|";
     for (let second = 0; second < 18; second++) {
       for (const animation of animations) {
         animation.pause();
@@ -36,16 +45,22 @@ const measureOrbit = (page: Page) =>
         area.bottom = Math.max(area.bottom, r.bottom);
       }
       const [name] = rect("main h2");
-      coversName ||= rect(".orbit-bubble").some(
-        (r) =>
-          r.left < name.right &&
-          r.right > name.left &&
-          r.top < name.bottom &&
-          r.bottom > name.top,
-      );
+      // バブルは円なので、中心から名前の枠までの距離で測る
+      for (const r of rect(".orbit-bubble")) {
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        const dx = Math.max(name.left - x, 0, x - name.right);
+        const dy = Math.max(name.top - y, 0, y - name.bottom);
+        nameGap = Math.min(nameGap, Math.hypot(dx, dy) - r.width / 2);
+      }
       pageWidth = Math.max(pageWidth, document.documentElement.scrollWidth);
     }
-    return { ...area, pageWidth, coversName, bubbles: animations.length };
+    return {
+      ...area,
+      pageWidth,
+      nameGap,
+      bubbles: rect(".orbit-bubble").length,
+    };
   });
 
 // 折りたたみ端末を半分折った状態を再現する
@@ -79,7 +94,7 @@ test.describe("折りたたみ端末のトップページ", () => {
       await page.setViewportSize(size);
       await page.goto("/");
       const area = await measureOrbit(page);
-      expect(area.coversName).toBe(false);
+      expect(area.nameGap).toBeGreaterThan(MIN_NAME_GAP);
       expect(area.bubbles).toBe(7);
       expect(area.top).toBeGreaterThanOrEqual(HEADER_HEIGHT);
       expect(area.bottom).toBeLessThanOrEqual(size.height);
@@ -88,11 +103,15 @@ test.describe("折りたたみ端末のトップページ", () => {
     });
   }
 
-  for (const width of [382, 385, 402]) {
-    test(`幅 ${width}px で横にはみ出さない`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 580 });
+  for (const width of [320, 360, 382, 385, 402, 768, 1024, 1440]) {
+    test(`幅 ${width}px で横にはみ出さず、名前に重ならない`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: width < 768 ? 580 : 900 });
       await page.goto("/");
-      expect((await measureOrbit(page)).pageWidth).toBe(width);
+      const area = await measureOrbit(page);
+      expect(area.pageWidth).toBe(width);
+      expect(area.nameGap).toBeGreaterThan(MIN_NAME_GAP);
     });
   }
 
@@ -100,7 +119,7 @@ test.describe("折りたたみ端末のトップページ", () => {
     await fold(page, INNER_LANDSCAPE, "vertical");
     await page.goto("/");
     const area = await measureOrbit(page);
-    expect(area.coversName).toBe(false);
+    expect(area.nameGap).toBeGreaterThan(MIN_NAME_GAP);
     expect(area.left).toBeGreaterThanOrEqual(0);
     expect(area.right).toBeLessThanOrEqual(
       Math.floor(INNER_LANDSCAPE.width / 2),
@@ -111,7 +130,7 @@ test.describe("折りたたみ端末のトップページ", () => {
     await fold(page, INNER_PORTRAIT, "horizontal");
     await page.goto("/");
     const area = await measureOrbit(page);
-    expect(area.coversName).toBe(false);
+    expect(area.nameGap).toBeGreaterThan(MIN_NAME_GAP);
     expect(area.top).toBeGreaterThanOrEqual(HEADER_HEIGHT);
     expect(area.bottom).toBeLessThanOrEqual(
       Math.floor(INNER_PORTRAIT.height / 2),

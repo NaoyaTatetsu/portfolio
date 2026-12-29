@@ -86,9 +86,6 @@ const bubbles = [
   },
 ];
 
-// globals.css の orbit アニメーションの duration と合わせる
-const orbitDuration = 120;
-
 const bubbleClass =
   "orbit-bubble group pointer-events-auto absolute top-1/2 left-1/2 -mt-7 -ml-7 h-14 w-14";
 ---
@@ -109,29 +106,34 @@ const bubbleClass =
     set:html={JSON.stringify(person)}
   />
   {/*
-    上下マージンを非対称にして、軌道の中心（＝アイコンとタイピング文字）を
+    上下マージンを非対称にして、軌道の中心を
     画面中央より少しだけ上に置く（mb - mt の半分だけ上にずれる）
   */}
   <div
-    class="orbit-container relative flex w-full max-w-3xl flex-col items-center justify-center px-16 font-sans mt-8 mb-28"
+    class="orbit-container relative isolate flex w-full max-w-3xl flex-col items-center justify-center px-16 font-sans mt-8 mb-28"
+    data-orbit-drag
   >
     {/* 名前は TypingText が JS で打ち出すだけで HTML に残らないため、見出しとして別に持つ */}
     <h1 class="sr-only">{messages.site.title}</h1>
-    <Tilt class="orbit-avatar-frame mb-8">
+    <Tilt class="orbit-avatar-frame relative z-0">
       <img
         src="/dev_icon.webp"
         alt={messages.site.name}
         width="352"
         height="353"
         fetchpriority="high"
-        class="orbit-avatar rounded-full w-32 h-32 md:w-44 md:h-44 lg:w-44 lg:h-44 shadow-lg dark:shadow-xl dark:shadow-zinc-800/50"
+        draggable="false"
+        class="orbit-avatar rounded-full shadow-lg dark:shadow-xl dark:shadow-zinc-800/50"
       />
     </Tilt>
     <TypingText />
-    <nav class="absolute inset-0 pointer-events-none" aria-label="Main">
+    <nav
+      class="orbit absolute inset-0 pointer-events-none"
+      aria-label="Main"
+      data-orbit
+    >
       {
         bubbles.map((bubble, index) => {
-          const style = `--orbit-angle: ${(360 / bubbles.length) * index}deg; animation-delay: ${-(orbitDuration / bubbles.length) * index}s;`;
           const external = bubble.external
             ? { target: "_blank", rel: "noopener noreferrer" }
             : {};
@@ -140,14 +142,16 @@ const bubbleClass =
               href={bubble.href}
               aria-label={bubble.name}
               class={bubbleClass}
-              style={style}
+              style={`--orbit-angle: ${(360 / bubbles.length) * index}deg`}
+              draggable="false"
               {...external}
             >
-              {/* ホバー判定はリンク側の固定サイズで行い、見た目だけ拡大する（判定領域が動くと震えるため） */}
-              <span class="flex h-full w-full items-center justify-center rounded-full border border-white/50 dark:border-white/20 bg-white/25 dark:bg-white/10 backdrop-blur-md shadow-[inset_0_4px_10px_rgba(255,255,255,0.45),0_4px_14px_rgba(0,0,0,0.15)] transition-transform duration-200 group-hover:scale-110">
+              {/* ホバー判定はリンク側で行い、見た目だけ拡大する（判定領域が動くと震えるため） */}
+              <span class="orbit-bubble-body flex h-full w-full items-center justify-center rounded-full border border-white/50 dark:border-white/20 bg-white/25 dark:bg-white/10 backdrop-blur-md shadow-[inset_0_4px_10px_rgba(255,255,255,0.45),0_4px_14px_rgba(0,0,0,0.15)] transition-transform duration-200 group-hover:scale-110">
                 <Icon name={bubble.icon} class="w-6 h-6" />
               </span>
-              <span class="pointer-events-none absolute top-full left-1/2 mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/50 dark:border-white/20 bg-white/40 dark:bg-zinc-900/50 backdrop-blur-sm px-3 py-1 text-sm opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+              {/* ラベルはアイコンの上に出す（手前のアイコンでも画面の下端で切れない） */}
+              <span class="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/50 dark:border-white/20 bg-white/40 dark:bg-zinc-900/50 backdrop-blur-sm px-3 py-1 text-sm opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                 {bubble.name}
               </span>
             </a>
@@ -157,3 +161,110 @@ const bubbleClass =
     </nav>
   </div>
 </Base>
+
+<script>
+  // 軌道をドラッグ / 横スワイプで回す。自動回転は CSS アニメーションのままで、
+  // ここでは手動で回した角度（--orbit-offset）だけを足す
+  const area = document.querySelector<HTMLElement>("[data-orbit-drag]");
+  const orbit = area?.querySelector<HTMLElement>("[data-orbit]");
+
+  if (area && orbit) {
+    // これ以上動いたらクリックではなくドラッグとみなす（px）
+    const DRAG_THRESHOLD = 6;
+    // 指を離したあとの惰性が弱まる速さ（ms。大きいほど長く回る）
+    const INERTIA = 400;
+
+    let pointerId: number | undefined;
+    let direction = 1;
+    let degreesPerPx = 0;
+    let startX = 0;
+    let lastX = 0;
+    let lastTime = 0;
+    let velocity = 0; // 度 / ms
+    let offset = 0;
+    let dragged = false;
+    let frame = 0;
+
+    const rotate = (degrees: number) => {
+      offset = (offset + degrees) % 360;
+      orbit.style.setProperty("--orbit-offset", `${offset}deg`);
+    };
+
+    const coast = (previous: number) => {
+      frame = requestAnimationFrame((now) => {
+        const elapsed = Math.max(0, now - previous);
+        rotate(velocity * elapsed);
+        velocity *= Math.exp(-elapsed / INERTIA);
+        if (Math.abs(velocity) > 0.002) coast(now);
+      });
+    };
+
+    area.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      cancelAnimationFrame(frame);
+      pointerId = event.pointerId;
+      startX = lastX = event.clientX;
+      lastTime = event.timeStamp;
+      velocity = 0;
+      dragged = false;
+      // 手前のアイコンが指と同じ速さで動く角度。奥のアイコンをつかんだときは
+      // 逆に回さないと指と反対へ動いてしまう
+      const bubble = (event.target as Element).closest(".orbit-bubble");
+      const isBack = bubble && Number(getComputedStyle(bubble).zIndex) < 0;
+      direction = isBack ? 1 : -1;
+      const radius = Number.parseFloat(
+        getComputedStyle(orbit).getPropertyValue("--orbit-rx"),
+      );
+      degreesPerPx = 180 / Math.PI / radius;
+      orbit.dataset.held = "";
+    });
+
+    // ドラッグ中に領域の外へ出ても追えるよう window で受ける
+    window.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== pointerId) return;
+      if (!dragged) {
+        if (Math.abs(event.clientX - startX) < DRAG_THRESHOLD) return;
+        dragged = true;
+        area.dataset.dragging = "";
+        lastX = event.clientX;
+        lastTime = event.timeStamp;
+        return;
+      }
+      const degrees = (event.clientX - lastX) * degreesPerPx * direction;
+      const elapsed = event.timeStamp - lastTime;
+      rotate(degrees);
+      if (elapsed > 0) velocity = velocity * 0.4 + (degrees / elapsed) * 0.6;
+      lastX = event.clientX;
+      lastTime = event.timeStamp;
+    });
+
+    const release = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return;
+      pointerId = undefined;
+      delete orbit.dataset.held;
+      delete area.dataset.dragging;
+      const flicked =
+        event.type === "pointerup" && event.timeStamp - lastTime < 80;
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      if (dragged && flicked && !reduced) coast(performance.now());
+      // 直後の click を止めたあとは、キーボード操作のために元へ戻す
+      setTimeout(() => {
+        dragged = false;
+      });
+    };
+    window.addEventListener("pointerup", release);
+    // 縦スクロールが始まるとブラウザが pointercancel を送ってくる
+    window.addEventListener("pointercancel", release);
+
+    // ドラッグで終わったときはリンクを開かない
+    area.addEventListener(
+      "click",
+      (event) => {
+        if (dragged) event.preventDefault();
+      },
+      true,
+    );
+  }
+</script>
