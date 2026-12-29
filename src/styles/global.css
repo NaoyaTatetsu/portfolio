@@ -67,35 +67,121 @@ body {
     radial-gradient(circle at 78% 80%, #82868d, transparent 42%), #a9adb3;
 }
 
-/* トップページ: ナビアイコンのシャボン玉軌道 */
+/* トップページ: ナビアイコンのシャボン玉軌道。
+   横半径と縦半径を別々に持ち、高さの足りない画面では縦だけ縮めて楕円にする */
 .orbit-container {
-  --orbit-radius: clamp(135px, 38vw, 230px);
+  --orbit-rx: clamp(135px, 38vw, 230px);
+  --orbit-ry: var(--orbit-rx);
   /* シャボン玉は absolute 配置でコンテナの高さに含まれないため、
-     軌道の直径分の高さを確保し、main の中央揃えの基準点をずらさずに
+     軌道の縦の直径分の高さを確保し、main の中央揃えの基準点をずらさずに
      フッターとの重なりを防ぐ（バブル自体のサイズ h-14/w-14 = 56px 分を加味） */
-  min-height: calc(var(--orbit-radius) * 2 + 3.5rem);
+  min-height: calc(var(--orbit-ry) * 2 + 3.5rem);
+}
+
+/* 軌道が画面幅いっぱいになるサイズでは、透明なラベルが画面外にはみ出して
+   ページの横幅を広げてしまうため切り取る */
+@media (max-width: 767px) {
+  .orbit-container {
+    overflow-x: clip;
+  }
 }
 
 /* PC表示では軌道を大きく */
 @media (min-width: 1024px) {
   .orbit-container {
-    --orbit-radius: 320px;
+    --orbit-rx: 320px;
   }
 }
 
+/* 横向きのスマホ（iPhone Duo の外側 594x368 / 内側 951x585 など）では、
+   ヘッダー下の1画面に軌道を収める。
+   8.5rem = ヘッダー 4rem + 上下マージン 1rem + バブル 3.5rem */
+@media (max-width: 1023px) and (max-height: 640px) and (orientation: landscape) {
+  .orbit-container {
+    --orbit-ry: min(var(--orbit-rx), max(110px, (100svh - 8.5rem) / 2));
+    margin-block: 0.5rem;
+  }
+}
+
+@media (max-width: 1023px) and (max-height: 480px) and (orientation: landscape) {
+  .orbit-container .orbit-avatar {
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+
+  .orbit-container .orbit-avatar-frame {
+    margin-bottom: 0.75rem;
+  }
+}
+
+/* 折りたたみ端末を半分折った状態。プロフィール画像と軌道を片側の画面に寄せて
+   折り目を避ける。Safari 27 では Device Posture / Viewport Segments API が
+   既定で無効（機能フラグ）なので、有効になるまでこのブロックは適用されない */
+@media (device-posture: folded) and (horizontal-viewport-segments: 2) {
+  /* 本のように縦の折り目で折った状態: 左側に置く */
+  .orbit-container {
+    --orbit-rx: clamp(
+      135px,
+      env(viewport-segment-width 0 0, 50vw) *
+      0.38,
+      230px
+    );
+    width: env(viewport-segment-width 0 0, 50vw);
+    margin-right: auto;
+  }
+
+  .orbit-container .orbit-avatar {
+    width: 7rem;
+    height: 7rem;
+  }
+
+  .orbit-container .orbit-avatar-frame {
+    margin-bottom: 1rem;
+  }
+}
+
+@media (device-posture: folded) and (vertical-viewport-segments: 2) {
+  /* ノート PC のように横の折り目で折った状態: 上側に置く */
+  .orbit-container {
+    --orbit-ry: min(
+      var(--orbit-rx),
+      max(110px, (env(viewport-segment-height 0 0, 50svh) - 8.5rem) / 2)
+    );
+    align-self: flex-start;
+    margin-block: 0.5rem;
+  }
+
+  .orbit-container .orbit-avatar {
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+
+  .orbit-container .orbit-avatar-frame {
+    margin-bottom: 0.75rem;
+  }
+}
+
+/* 楕円軌道は「逆向きに回る2つの円」の合成で作る。
+   半径 (rx+ry)/2 で正回転、(rx-ry)/2 で逆回転させると (rx·cosθ, ry·sinθ) になる。
+   回転の合計は 0 なのでバブル自体は傾かず、rx = ry なら普通の円になる */
 .orbit-bubble {
+  --orbit-forward: calc((var(--orbit-rx) + var(--orbit-ry)) / 2);
+  --orbit-backward: calc((var(--orbit-rx) - var(--orbit-ry)) / 2);
   /* アニメーション無効時（reduced motion）の静止位置 */
-  transform: rotate(var(--orbit-angle)) translateX(var(--orbit-radius))
-    rotate(calc(var(--orbit-angle) * -1));
+  transform: rotate(var(--orbit-angle)) translateX(var(--orbit-forward))
+    rotate(calc(var(--orbit-angle) * -2)) translateX(var(--orbit-backward))
+    rotate(var(--orbit-angle));
   animation: orbit 120s linear infinite;
 }
 
 @keyframes orbit {
   from {
-    transform: rotate(0deg) translateX(var(--orbit-radius)) rotate(0deg);
+    transform: rotate(0deg) translateX(var(--orbit-forward)) rotate(0deg)
+      translateX(var(--orbit-backward)) rotate(0deg);
   }
   to {
-    transform: rotate(360deg) translateX(var(--orbit-radius)) rotate(-360deg);
+    transform: rotate(360deg) translateX(var(--orbit-forward)) rotate(-720deg)
+      translateX(var(--orbit-backward)) rotate(360deg);
   }
 }
 

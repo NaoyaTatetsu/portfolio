@@ -117,14 +117,14 @@ const bubbleClass =
   >
     {/* 名前は TypingText が JS で打ち出すだけで HTML に残らないため、見出しとして別に持つ */}
     <h1 class="sr-only">{messages.site.title}</h1>
-    <Tilt class="mb-8">
+    <Tilt class="orbit-avatar-frame mb-8">
       <img
         src="/dev_icon.webp"
         alt={messages.site.name}
         width="352"
         height="353"
         fetchpriority="high"
-        class="rounded-full w-32 h-32 md:w-44 md:h-44 lg:w-44 lg:h-44 shadow-lg dark:shadow-xl dark:shadow-zinc-800/50"
+        class="orbit-avatar rounded-full w-32 h-32 md:w-44 md:h-44 lg:w-44 lg:h-44 shadow-lg dark:shadow-xl dark:shadow-zinc-800/50"
       />
     </Tilt>
     <TypingText />
