@@ -82,7 +82,7 @@ CI では `lint-and-build` と独立した `e2e` ジョブで回す。ビルド�
 ### トップページの軌道と折りたたみ端末(iPhone Duo)
 
 - バブルは画像と名前を太陽に見立てた惑星のように、斜め上から見た楕円を回る。`global.css` の `--orbit-rx`(横半径)と `--orbit-ry`(縦半径)の比が見下ろす角度になり、手前では大きく、奥では小さく薄くなる(`--orbit-depth`)。手前のバブルが名前に重ならないよう、画像と名前は軌道の中心より `--orbit-lift` だけ上に置いている
-- 角度は「自動回転 `--orbit-phase`(CSS アニメーション、120秒で1周)+ 手動 `--orbit-offset`(`Home.astro` の `<script>` がドラッグ / 横スワイプで足す)」。押さえている間だけ自動回転を止める。縦スワイプはページのスクロールに使うため `touch-action: pan-y pinch-zoom` にしている。`e2e/orbit.spec.ts` で検証
+- 角度は「自動回転 `--orbit-phase`(CSS アニメーション、120秒で1周)+ 手動 `--orbit-offset`(`Home.astro` の `<script>` がドラッグ / スワイプで足す)」。押さえている間だけ自動回転を止める。つかめるのはアイコンと `.orbit-ring`(アイコンが通る楕円)で、`touch-action: pinch-zoom` によりここから始めたスワイプはページをスクロールさせない。画像と名前の上、楕円の外側からは普通にスクロールできる。`e2e/orbit.spec.ts` で検証
 - 半分折った状態は `device-posture` / `viewport-segments` のメディアクエリで検出し、画像と軌道を片側の画面に寄せて折り目を避ける。Safari 27.1 ではどちらの API も機能フラグの裏で既定オフなので、有効化されるまで効かない。UA 判定はしない
 - 表示サイズと折った状態は `e2e/foldable.spec.ts` で検証している(折った状態は Chromium の CDP で再現)
 
