@@ -76,9 +76,9 @@ body {
   --orbit-rx: clamp(135px, 40vw, 360px);
   /* 縦横比が見下ろす角度になる（1 = 真上、0 = 真横）。横幅の狭い画面では、
      手前のアイコンが名前に重ならないよう大きめにする */
-  --orbit-ry: calc(var(--orbit-rx) * 0.75);
+  --orbit-ry: calc(var(--orbit-rx) * 0.8);
   /* 手前のアイコンは大きいので、画像と名前を軌道の中心より少し上に置いて避ける */
-  --orbit-lift: 1.75rem;
+  --orbit-lift: 2rem;
   /* アイコンは absolute 配置で高さに含まれないため、軌道の分の高さを確保する */
   min-height: calc(var(--orbit-ry) * 2 + 3.5rem);
   padding-bottom: calc(var(--orbit-lift) * 2);
@@ -145,8 +145,8 @@ body {
   /* 本のように縦の折り目で折った状態: 左側に置く */
   .orbit-container {
     --orbit-avatar: 7rem;
-    --orbit-ry: calc(var(--orbit-rx) * 0.75);
-    --orbit-lift: 1.75rem;
+    --orbit-ry: calc(var(--orbit-rx) * 0.8);
+    --orbit-lift: 2rem;
     --orbit-rx: clamp(
       135px,
       env(viewport-segment-width 0 0, 50vw) *

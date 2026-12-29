@@ -9,7 +9,9 @@ const HEADER_HEIGHT = 64;
 
 // 軌道を動かし（バブル1つ分の間隔 ≒ 17 秒で全体を網羅）、バブル・画像・名前が通る範囲を調べる
 const measureOrbit = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate(async () => {
+    // 代替フォントだと名前の幅が変わるので、Geist の読み込みを待つ
+    await document.fonts.ready;
     const animations = document
       .getAnimations()
       .filter(
@@ -97,7 +99,7 @@ test.describe("折りたたみ端末のトップページ", () => {
     });
   }
 
-  for (const width of [360, 382, 385, 402, 768, 1024, 1440]) {
+  for (const width of [320, 360, 382, 385, 402, 768, 1024, 1440]) {
     test(`幅 ${width}px で横にはみ出さず、名前に重ならない`, async ({
       page,
     }) => {
