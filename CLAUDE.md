@@ -79,6 +79,12 @@ CI では `lint-and-build` と独立した `e2e` ジョブで回す。ビルド�
 - `body` の既定フォントは Arial のまま。`font-sans` / `font-mono` を当てた箇所だけ Geist になる(Fontsource で self-host)
 - 背景は `body` に `public/noise.png`(400x400)を 200px でタイル表示するノイズテクスチャ。ライト/ダークとも同じ画像で、背景色だけ切り替わる
 
+### トップページの軌道と折りたたみ端末(iPhone Duo)
+
+- バブルの軌道は `global.css` の `--orbit-rx`(横半径)と `--orbit-ry`(縦半径)で決まる。横向きで高さの足りない画面では縦だけ縮めて楕円にし、ヘッダー下の1画面に収める
+- 半分折った状態は `device-posture` / `viewport-segments` のメディアクエリで検出し、画像と軌道を片側の画面に寄せて折り目を避ける。Safari 27.1 ではどちらの API も機能フラグの裏で既定オフなので、有効化されるまで効かない。UA 判定はしない
+- 表示サイズと折った状態は `e2e/foldable.spec.ts` で検証している(折った状態は Chromium の CDP で再現)
+
 ### アイコン
 
 - `astro-icon` + `@iconify-json/heroicons` / `@iconify-json/fa6-brands`。ビルド時に SVG としてインライン展開されるのでランタイム JS はゼロ
