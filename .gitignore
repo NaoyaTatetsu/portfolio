@@ -44,3 +44,6 @@ yarn-error.log*
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# claude code（個人用の設定）
+.claude/settings.local.json

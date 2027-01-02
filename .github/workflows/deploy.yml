@@ -3,10 +3,11 @@ name: Deploy
 on:
   push:
     branches: [develop]
-    # ドキュメントだけの変更ではデプロイしない(ci.yml と揃える)
+    # ドキュメントと Claude Code の設定だけの変更ではデプロイしない(ci.yml と揃える)
     paths-ignore:
       - "*.md"
       - "docs/**"
+      - ".claude/**"
   workflow_dispatch:
 
 permissions:
