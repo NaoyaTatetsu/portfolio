@@ -11,9 +11,9 @@
   },
   "packageManager": "pnpm@12.31.0",
   "scripts": {
-    "dev": "astro dev",
+    "dev": "astro dev --host",
     "build": "astro check && astro build",
-    "preview": "astro preview",
+    "preview": "astro preview --host",
     "test:e2e": "playwright test",
     "astro": "astro",
     "lint": "biome check",
