@@ -26,17 +26,18 @@ const posts = (
   <div class="w-full px-4 self-start pt-7 pb-14">
     <div class="max-w-7xl mx-auto">
       <div class="text-3xl mb-14 text-center font-bold">{t.blog}</div>
-      {/* html の font-size が画面幅で最大 20px まで拡大されるため、カードの寸法は rem でなく px で固定する */}
+      {/* html の font-size が画面幅で最大 20px まで拡大されるため、カードの寸法は rem でなく px で固定する。
+          sm 未満は横長のカード（左に正方形のサムネイル）、sm 以上は縦のカードになる */}
       <div
-        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[16px] max-w-[320px] sm:max-w-[580px] lg:max-w-[880px] mx-auto"
+        class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-[16px] max-w-[880px] mx-auto"
       >
         {
           posts.map((post) => (
             <a
               href={`/${locale}/blog/${post.slug}`}
-              class="flex flex-col rounded-[12px] border border-[#dddddd] dark:border-[#33323a] bg-white/60 dark:bg-[#232227]/55 shadow-sm hover:shadow-md dark:shadow-black/30 transition-shadow overflow-hidden"
+              class="flex sm:flex-col rounded-[12px] border border-[#dddddd] dark:border-[#33323a] bg-white/60 dark:bg-[#232227]/55 shadow-sm hover:shadow-md dark:shadow-black/30 transition-shadow overflow-hidden"
             >
-              <div class="flex h-[158px] items-center justify-center bg-zinc-200/70 dark:bg-zinc-700/50">
+              <div class="flex shrink-0 w-[96px] min-h-[96px] sm:w-full sm:min-h-0 sm:aspect-video items-center justify-center bg-zinc-200/70 dark:bg-zinc-700/50">
                 {post.thumbnail.startsWith("/") ? (
                   <img
                     src={post.thumbnail}
@@ -45,14 +46,14 @@ const posts = (
                     class="size-full object-cover"
                   />
                 ) : (
-                  <span class="text-[54px] leading-none" aria-hidden="true">
+                  <span class="text-[36px] sm:text-[56px] leading-none" aria-hidden="true">
                     {post.thumbnail}
                   </span>
                 )}
               </div>
-              <div class="p-[14px]">
-                <div class="text-[16px] leading-[24px] font-semibold mb-[8px]">{post.title}</div>
-                <div class="text-[12px] leading-[18px] text-zinc-500 dark:text-zinc-400">{post.date}</div>
+              <div class="min-w-0 px-[14px] pt-[10px] pb-[12px] sm:pt-[12px] sm:pb-[14px]">
+                <div class="text-[14px] leading-[21px] sm:text-[16px] sm:leading-[24px] font-semibold mb-[8px]">{post.title}</div>
+                <div class="text-[12px] leading-[22px] text-zinc-500 dark:text-zinc-400">{post.date}</div>
               </div>
             </a>
           ))
