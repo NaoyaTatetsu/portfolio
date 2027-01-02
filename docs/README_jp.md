@@ -1,25 +1,28 @@
 # ポートフォリオサイト
 
-個人ポートフォリオサイトです。Astro を使用して構築されており、多言語対応（日本語・英語）とダークモード対応を備えています。**クライアント JS はゼロバンドル**で、テーマ切替とアニメーション用のインラインスクリプト数 KB のみを配信します。
+個人ポートフォリオサイト（[p-jihyo.jp](https://p-jihyo.jp)）です。Astro を使用して構築されており、多言語対応（日本語・英語）とダークモード対応を備えています。**クライアント JS はゼロバンドル**で、テーマ切替とアニメーション用のインラインスクリプト数 KB のみを配信します。
 
 ## 技術スタック
 
 - **Framework**: [Astro](https://astro.build/) 7（静的出力）
-- **Language**: TypeScript 5
+- **Language**: TypeScript 6
 - **Styling**: Tailwind CSS 4（`@tailwindcss/vite` 経由）
 - **Internationalization**: `src/pages/[locale]/` の動的ルート + `getStaticPaths()`
-- **Content**: Astro Content Collections（`glob` ローダー）
+- **Content**: Astro Content Collections（`glob` ローダー）。Markdown の変換は unified（`@astrojs/markdown-remark`）
+- **Code blocks**: [Expressive Code](https://expressive-code.com/)
 - **Icons**: [astro-icon](https://www.astroicon.dev/) + Iconify（`heroicons`, `fa6-brands`）。ビルド時にインライン展開
 - **Fonts**: [Fontsource](https://fontsource.org/) Geist / Geist Mono（self-host）
-- **Linting/Formatting**: [Biome](https://biomejs.dev/) 2.4.16
+- **Linting/Formatting**: [Biome](https://biomejs.dev/) 2
+- **E2E testing**: [Playwright](https://playwright.dev/)
 - **Hosting**: Cloudflare Workers（静的アセット配信）
 
 ## 機能
 
 - 🌐 多言語対応（日本語・英語）
 - 🌓 ダークモード対応（読み込み時のちらつきなし）
-- 📱 レスポンシブデザイン
-- 📝 ブログ機能
+- 📱 レスポンシブデザイン（折りたたみ端末にも対応）
+- 🪐 惑星のように回るトップページのアイコン（ドラッグ / スワイプで回転）
+- 📝 ブログ機能（リンクカード、目次、コードブロックのシンタックスハイライト）
 - 👤 プロフィールページ
 - 🏢 履歴書ページ
 - ⚡ クライアント JS バンドルゼロ
@@ -31,14 +34,14 @@ Lighthouse / PageSpeed Insights 向けに最適化しています:
 - **レンダリングブロッキング CSS なし** — 全 CSS を各ページの `<head>` にインライン化（`astro.config.mjs` の `build.inlineStylesheets: "always"`）
 - **フォントの preload** — Geist / Geist Mono を使うページだけが、必要なサブセットのみを `Base.astro` の `head` スロット経由で preload（HTML → CSS → フォントのリクエストチェーンを回避）
 - **アセット最適化** — 背景のノイズテクスチャはパレット PNG（約 15KB）、トップページのアイコンは表示サイズに合わせた WebP（約 14KB）
-- **SEO** — 全ページにロケール別の `<meta name="description">` を出力（`messages/` の `site.description`）
+- **SEO** — 全ページにロケール別の `<meta name="description">` （`messages/` の `site.description`）、canonical、`hreflang` を出力。ビルド時に sitemap を生成し、トップページには構造化データ（JSON-LD の `Person`）を含む
 
 ## セットアップ
 
 ### 必要な環境
 
-- Node.js 24.7.0（[mise](https://mise.jdx.dev/)を使用して自動インストール可能）
-- pnpm 10.14.0（必須。npm/yarn は `engines` でブロック済み）
+- Node.js と pnpm。バージョンは `mise.toml` で固定（[mise](https://mise.jdx.dev/) の `mise install` で両方インストール可能）
+- npm/yarn は使用不可（`engines` でブロック済み）
 
 ### インストール
 
@@ -88,6 +91,8 @@ pnpm format
 pnpm test:e2e
 ```
 
+`pnpm build` はブログのリンクカードを作るためにリンク先の情報を取得するので、ネットワーク接続が必要です。
+
 ## プロジェクト構造
 
 ```
@@ -101,14 +106,17 @@ portfolio/
 │   │   │   ├── experience.astro# 履歴書ページ
 │   │   │   ├── profile.astro   # プロフィールページ
 │   │   │   └── index.astro     # ホームページ
+│   │   ├── index.astro         # / (日本語のトップページ)
 │   │   └── 404.astro
 │   ├── layouts/
 │   │   └── Base.astro          # html/head/body、テーマスクリプト、head スロット、Header、Footer
 │   ├── components/
+│   │   ├── Home.astro          # / と /[locale] で共有するトップページの中身
 │   │   ├── Header.astro        # ナビ、テーマ切替、言語切替
 │   │   ├── Footer.astro
 │   │   ├── Tilt.astro          # 3D ホバーエフェクト
 │   │   ├── TypingText.astro    # タイピングアニメーション
+│   │   ├── TableOfContents.astro # ブログ記事の目次
 │   │   └── AboutCard.astro
 │   ├── i18n/
 │   │   └── ui.ts               # ロケール定義、型付き文言、ヘルパー
@@ -121,12 +129,28 @@ portfolio/
 │   ├── en.json                 # 英語翻訳
 │   └── ja.json                 # 日本語翻訳
 ├── public/                     # 静的ファイル
+├── docs/README_jp.md
 ├── astro.config.mjs
+├── playwright.config.ts
+├── renovate.json5              # 依存関係の自動更新
 ├── wrangler.jsonc              # Cloudflare Workers 設定
 ├── biome.json                  # Biome設定
-├── mise.toml                   # mise設定（Node.jsバージョン管理）
+├── mise.toml                   # mise設定（Node.js / pnpm のバージョン管理）
 └── package.json                # 依存関係とスクリプト
 ```
+
+## ブログ記事の追加
+
+`src/content/blog/{locale}/{year}/{slug}.md` に Markdown ファイルを追加し、frontmatter に `title`・`date`・`excerpt` を書きます。記事の URL は `/{locale}/blog/{slug}` です。
+
+- URL だけの段落はリンクカードになります（箇条書きの中は対象外）
+- 外部リンクは自動で別タブで開きます
+
+## CI / デプロイ
+
+- PR は `develop` に向けます。CI でリント、型チェック、ビルド、デプロイの dry run、E2E テストを実行します
+- `develop` に push されると Cloudflare Workers にデプロイされます
+- 依存関係は [Renovate](https://docs.renovatebot.com/) で更新します。メジャー以外の更新は CI が通ると自動でマージされます
 
 ## 多言語対応
 
