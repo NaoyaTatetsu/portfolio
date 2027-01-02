@@ -36,6 +36,18 @@ test.describe("ブログ", () => {
     await expect(page.getByText(/\d{4}-\d{2}-\d{2}/)).toBeVisible();
   });
 
+  test("一覧のカードはサムネイル・タイトル・日付だけを表示する", async ({
+    page,
+  }) => {
+    await page.goto("/ja/blog");
+
+    // thumbnail を指定していない記事は 📝 になる
+    const card = page.locator('a[href="/ja/blog/20250901"]');
+    await expect(card).toHaveText(
+      /^\s*📝\s*ポートフォリオサイトを公開しました\s*2025-09-01\s*$/,
+    );
+  });
+
   test("記事の右側に目次が出て、見出しへ移動できる", async ({ page }) => {
     await page.goto("/ja/blog/20261102/");
 
