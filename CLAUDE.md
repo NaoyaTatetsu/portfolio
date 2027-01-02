@@ -100,6 +100,7 @@ CI では `lint-and-build` と独立した `e2e` ジョブで回す。ビルド�
 - 一覧(`blog/index.astro`)のカードはサムネイル・タイトル・日付だけを出す。`excerpt` は表示しない。`thumbnail` は絵文字か `/` 始まりの画像パス(`public/` 配下)で、省略時は 📝
   - カードの寸法は px で固定している。`html` の font-size が画面幅に応じて最大 20px まで拡大され、rem だと PC で大きくなりすぎるため
   - 寸法と列数は Zenn のプロフィールページに合わせている。768px 以上は3列、640px 以上は2列、それ未満は左に正方形のサムネイルを置いた横長のカード
+  - サムネイル画像は `public/blog/{slug}.webp` に 16:9 で置く。GitHub の PR の OGP 画像は 2:1 なので、上に白の余白を足して 1200x675 にしている。横長のカードでは切り抜かず全体を表示する
 - Astro Content Collections の `glob` ローダーで読む(`src/content.config.ts`)。生成される id は `en/2025/20250901` の形なので、先頭のロケールで絞り込み、末尾を slug として扱う
 - スキーマの `z` は `astro:content` からではなく `zod` から直接 import する(前者は Astro 7 で非推奨)
 - 記事本文は Tailwind Typography(`prose`)で表示し、`h2` には `[slug].astro` のクラスで下線を付けている。見出しの下に `---` を書かないこと(`<hr>` は区切り線として上下に大きな余白が付き、不自然な空白になる)
