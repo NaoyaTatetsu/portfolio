@@ -20,7 +20,9 @@ pnpm test:e2e     # Playwright E2E テスト(ビルド + preview を自動起動
 
 E2E テストは Playwright(`e2e/`)。ビルド済み `dist/` を `astro preview` のポート **4322**(開発サーバーと衝突しない)で配信してテストする。ユニットテストは導入していない。
 
-CI では `lint-and-build` と独立した `e2e` ジョブで回す。ビルドは `playwright.config.ts` の `webServer` が自前で行うのでワークフロー側では走らせない。どちらも develop の ruleset で必須チェックにしている。
+CI では `lint-and-build` と独立した `e2e` ジョブで回す。ビルドは `playwright.config.ts` の `webServer` が自前で行うのでワークフロー側では走らせない。どちらも必須チェックにはしていない(CI が動かない PR もマージできるようにするため)。
+
+リポジトリ直下の `*.md` と `docs/` だけの変更では、`paths-ignore` により CI もデプロイも動かない(記事の `src/content/**/*.md` は対象外で、通常どおり動く)。対象パスは `ci.yml` と `deploy.yml` で揃えること。この2ジョブを ruleset の必須チェックに戻すと、ドキュメントだけの PR がマージできなくなる。
 
 `lint-and-build` の最後で `wrangler deploy --dry-run` を実行し、デプロイ手順(wrangler-action が実行時に `pnpm add wrangler` する)をマージ前に検証している。`wranglerVersion` は `ci.yml` と `deploy.yml` で揃えること。
 

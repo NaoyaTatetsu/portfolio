@@ -3,6 +3,10 @@ name: Deploy
 on:
   push:
     branches: [develop]
+    # ドキュメントだけの変更ではデプロイしない(ci.yml と揃える)
+    paths-ignore:
+      - "*.md"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:
