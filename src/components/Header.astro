@@ -25,7 +25,21 @@ const buttonClass =
   "px-3 py-1.5 text-sm font-medium rounded-md transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300";
 ---
 
-<header class="fixed top-0 left-0 right-0 z-50">
+{/*
+  ページ上端では背景なし。スクロール中は背景を付け、下へ読み進めている間は隠す
+  （data-scrolled / data-hidden は下の script が付ける）。
+  キーボードでヘッダー内にフォーカスしたときと、言語メニューを開いている間は隠さない。
+  背景を ::before に分けているのは、header 自体に backdrop-filter を付けると
+  中にある言語メニューのぼかしが効かなくなるため
+*/}
+<header
+  data-header
+  class:list={[
+    "fixed top-0 left-0 right-0 z-50 transition-transform duration-300 motion-reduce:transition-none",
+    "data-hidden:not-has-focus-visible:not-has-aria-expanded:-translate-y-full",
+    "before:absolute before:inset-0 before:-z-10 before:border-b before:border-zinc-200 before:bg-background/80 before:opacity-0 before:backdrop-blur-md before:transition-opacity before:duration-300 data-scrolled:before:opacity-100 dark:before:border-zinc-700/60",
+  ]}
+>
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex justify-between items-center h-16 gap-4">
       <a
@@ -81,6 +95,39 @@ const buttonClass =
 </header>
 
 <script>
+  // スクロールに合わせたヘッダーの出し入れ
+  const header = document.querySelector<HTMLElement>("[data-header]");
+  if (header) {
+    // 指の揺れなど、これより小さい動きでは切り替えない
+    const threshold = 8;
+    // iOS のバウンス中は範囲外の値になるので、ページの範囲に丸める
+    const scrollTop = () =>
+      Math.max(
+        0,
+        Math.min(
+          window.scrollY,
+          document.documentElement.scrollHeight - window.innerHeight,
+        ),
+      );
+    let lastY = scrollTop();
+    header.toggleAttribute("data-scrolled", lastY > 0);
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        const y = scrollTop();
+        header.toggleAttribute("data-scrolled", y > 0);
+        if (y > header.offsetHeight && Math.abs(y - lastY) < threshold) return;
+        header.toggleAttribute(
+          "data-hidden",
+          y > header.offsetHeight && y > lastY,
+        );
+        lastY = y;
+      },
+      { passive: true },
+    );
+  }
+
   // テーマ切替
   const themeButton = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
   themeButton?.addEventListener("click", () => {
