@@ -3,7 +3,7 @@ name: Deploy
 on:
   push:
     branches: [develop]
-    # ドキュメントだけの変更ではデプロイしない(ci.yml の changes ジョブと揃える)
+    # ドキュメントだけの変更ではデプロイしない(ci.yml と揃える)
     paths-ignore:
       - "*.md"
       - "docs/**"

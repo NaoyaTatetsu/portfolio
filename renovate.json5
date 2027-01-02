@@ -19,7 +19,7 @@
   // "auto" だとレンジ内更新が lockfile だけになり差分が読みにくい
   rangeStrategy: "bump",
   // GitHub ネイティブの auto-merge は使わない。
-  // ruleset の必須チェックを Renovate が bypass できてしまう構成のため、
+  // CI は ruleset の必須チェックではなく、ネイティブだと CI を待たずにマージされるため、
   // Renovate 自身に「ブランチのチェックが全て green」を確認させてからマージする
   platformAutomerge: false,
   lockFileMaintenance: {

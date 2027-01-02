@@ -3,42 +3,13 @@ name: CI
 on:
   pull_request:
     branches: [develop]
+    # ドキュメントだけの変更では動かさない(deploy.yml と揃える)
+    paths-ignore:
+      - "*.md"
+      - "docs/**"
 
 jobs:
-  # README などドキュメントだけの PR では、重いジョブを動かさない。
-  # on.pull_request.paths-ignore は使わないこと。ワークフローごと起動しないと
-  # 必須チェックの lint-and-build / e2e が報告されず、PR がマージできなくなる
-  # (ジョブ単位の if によるスキップは成功として扱われる)。
-  changes:
-    runs-on: ubuntu-latest
-    outputs:
-      code: ${{ steps.diff.outputs.code }}
-
-    steps:
-      # pull_request では base とのマージコミットが取得されるため、
-      # 第1親(base)との差分が PR の変更内容になる
-      - name: Checkout code
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-
-      # 対象外はリポジトリ直下の *.md と docs/ だけ(deploy.yml と揃える)。
-      # src/content/ の記事はサイトの中身なので CI を回す。
-      # git diff が失敗した場合も true になり、CI は省略されない
-      - name: Detect non-documentation changes
-        id: diff
-        run: |
-          if git diff --quiet HEAD^1 HEAD -- . ':(exclude,glob)*.md' ':(exclude,glob)docs/**'; then
-            echo "code=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "code=true" >> "$GITHUB_OUTPUT"
-          fi
-
-  # if は「false と判定できたときだけスキップ」。changes が失敗したときに
-  # スキップ(= 必須チェック成功)になるのを防ぐため、!cancelled() を付けている
   lint-and-build:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -82,8 +53,6 @@ jobs:
   # E2E は lint/build と独立に回す。playwright.config.ts の webServer が
   # 自前で pnpm build && pnpm preview するので、ここでのビルドは不要。
   e2e:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
 
     steps:
