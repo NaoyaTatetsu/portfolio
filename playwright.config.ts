@@ -18,6 +18,9 @@ export default defineConfig({
   webServer: {
     command: `pnpm build && pnpm preview --port ${PORT}`,
     url: `http://localhost:${PORT}/en/`,
+    // Claude Code などから実行すると astro preview が自動でバックグラウンドに回り、
+    // Playwright が「サーバーが終了した」と判断して失敗するため、前面で動かす
+    env: { ASTRO_PREVIEW_BACKGROUND: "0" },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

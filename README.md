@@ -68,6 +68,8 @@ pnpm dev
 
 Open [http://localhost:4321](http://localhost:4321) in your browser to view the site.
 
+To check on a phone, connect it to the same Wi-Fi and open the `Network` URL printed at startup (`pnpm dev` and `pnpm preview` both listen on the LAN).
+
 ## Development Commands
 
 ```bash

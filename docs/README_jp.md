@@ -66,6 +66,8 @@ pnpm dev
 
 ブラウザで [http://localhost:4321](http://localhost:4321) を開いて確認できます。
 
+スマホで確認するときは、同じ Wi-Fi につないで、起動時に `Network` として表示される URL を開きます(`pnpm dev` と `pnpm preview` はどちらも LAN に公開されます)。
+
 ## 開発コマンド
 
 ```bash
