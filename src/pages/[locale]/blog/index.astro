@@ -33,11 +33,26 @@ const posts = (
           posts.map((post) => (
             <a
               href={`/${locale}/blog/${post.slug}`}
-              class="flex flex-col rounded-xl border border-[#dddddd] dark:border-[#33323a] bg-white/60 dark:bg-[#232227]/55 shadow-sm hover:shadow-md dark:shadow-black/30 transition-shadow p-5"
+              class="flex flex-col rounded-xl border border-[#dddddd] dark:border-[#33323a] bg-white/60 dark:bg-[#232227]/55 shadow-sm hover:shadow-md dark:shadow-black/30 transition-shadow overflow-hidden"
             >
-              <div class="text-lg font-semibold mb-2">{post.title}</div>
-              <div class="text-sm mb-3 text-zinc-500 dark:text-zinc-400">{post.date}</div>
-              <div class="text-sm opacity-80 line-clamp-3">{post.excerpt}</div>
+              <div class="flex h-40 items-center justify-center bg-zinc-200/70 dark:bg-zinc-700/50">
+                {post.thumbnail.startsWith("/") ? (
+                  <img
+                    src={post.thumbnail}
+                    alt=""
+                    loading="lazy"
+                    class="size-full object-cover"
+                  />
+                ) : (
+                  <span class="text-6xl leading-none" aria-hidden="true">
+                    {post.thumbnail}
+                  </span>
+                )}
+              </div>
+              <div class="p-4">
+                <div class="font-semibold mb-2">{post.title}</div>
+                <div class="text-sm text-zinc-500 dark:text-zinc-400">{post.date}</div>
+              </div>
             </a>
           ))
         }

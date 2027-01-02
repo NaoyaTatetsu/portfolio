@@ -141,7 +141,7 @@ portfolio/
 
 ## ブログ記事の追加
 
-`src/content/blog/{locale}/{year}/{slug}.md` に Markdown ファイルを追加し、frontmatter に `title`・`date`・`excerpt` を書きます。記事の URL は `/{locale}/blog/{slug}` です。
+`src/content/blog/{locale}/{year}/{slug}.md` に Markdown ファイルを追加し、frontmatter に `title`・`date`・`excerpt` を書きます。一覧カードのサムネイルを変えたいときは `thumbnail` に絵文字か `public/` 配下の画像パス(例: `/blog/foo.webp`)を指定します(省略時は 📝)。記事の URL は `/{locale}/blog/{slug}` です。
 
 - URL だけの段落はリンクカードになります（箇条書きの中は対象外）
 - 外部リンクは自動で別タブで開きます

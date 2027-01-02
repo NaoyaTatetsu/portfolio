@@ -12,6 +12,8 @@ const blog = defineCollection({
     title: z.string(),
     date: z.string(),
     excerpt: z.string(),
+    // 一覧カードのサムネイル。絵文字か、public/ 配下の画像パス（"/" 始まり）
+    thumbnail: z.string().default("📝"),
   }),
 });
 

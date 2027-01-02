@@ -143,7 +143,7 @@ portfolio/
 
 ## Writing Blog Posts
 
-Add a Markdown file at `src/content/blog/{locale}/{year}/{slug}.md` with `title`, `date`, and `excerpt` in the frontmatter. It is served at `/{locale}/blog/{slug}`.
+Add a Markdown file at `src/content/blog/{locale}/{year}/{slug}.md` with `title`, `date`, and `excerpt` in the frontmatter. Optionally set `thumbnail` to an emoji or an image path under `public/` (e.g. `/blog/foo.webp`) for the card on the blog list; it defaults to 📝. It is served at `/{locale}/blog/{slug}`.
 
 - A URL on its own in a paragraph becomes a link card (not inside lists)
 - External links open in a new tab automatically
